@@ -4,9 +4,28 @@ A friends list for your game, wired to the TMC website: who is online, what they
 
 gs-friends is a [GameSpice](https://gamespice.net) addon under the MIT licence, built with Claude Code. Its headless suite is `examples/friends_selftest.tscn`. It is not a shelf library: the games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers, so the addons get used in real play.
 
-## Install
+## Install / Getting started
 
 Copy `addons/gs_friends/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable gs-friends in **Project > Project Settings > Plugins**. gs-core is the only dependency. gs-auth, gs-party and your connect code are reached through callables and never named.
+
+```bash
+git clone https://github.com/gamespice-platform/friends
+cp -r friends/addons/gs_friends your-project/addons/   # then enable the plugin
+```
+
+## What it does
+
+| Class | What it does |
+| --- | --- |
+| `GSFriend` | One accepted friend, and where they are, as [code]GET friends[/code] returns them. |
+| `GSFriendRequest` | One pending friend request, as [code]GET friends/requests[/code] returns it. |
+| `GSFriendsBackend` | Where a friends list and its presence actually live. |
+| `GSFriendsBackendApp` | website-city, as the signed-in player. |
+| `GSFriendsBackendLocal` | One person's view of a [GSFriendsLocalHub]. |
+| `GSFriendsClient` | The player's friends list kept current, their own presence kept posted, and the thing that takes them to where a friend is playing. |
+| `GSFriendsConfig` | Timings for the player's friends list and their own presence. |
+| `GSFriendsLocalHub` | Friends and presence with no website: the backbone's rules, run in-process. |
+| `GSPresence` | Where one person is right now, as the backbone reports it to their friends. |
 
 ## Use
 
@@ -61,6 +80,12 @@ Zee's Games is a collection of games I made on GameSpice, for demonstration and 
 No shipped game uses it yet; the self-test scene is the only place it runs.
 
 The whole collection is at [zeesgames.com](https://zeesgames.com).
+
+## Documentation
+
+- [`docs/backbone-contract.md`](docs/backbone-contract.md): The backbone contract.
+- [`docs/design.md`](docs/design.md): Design.
+- [`docs/history.md`](docs/history.md): History.
 
 ## Status
 
