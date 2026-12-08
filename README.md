@@ -65,3 +65,15 @@ The whole collection is at [zeesgames.com](https://zeesgames.com).
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+## Status: work in progress
+
+GameSpice is large and still a big work in progress, in active development. A lot of it works, but it is not ready for general use yet. APIs, addon versions and layouts can change, so expect rough edges and breaking changes. No dates are promised.
+
+It is also a very large codebase: 94 public repositories in this organisation, many addons and many games built on them, and about 2,600 lines of code in this repo. That size is a big part of why things take time to finish and polish.
+
+- Works today: A friends list for your game, wired to the TMC website: who is online, what they are playing, on which server and in which party, and a Join button that takes a player to where their friend is.
+- Tested: headless suite `friends_selftest.tscn`.
+- In use: games in Zee's Games run it on live servers.
+- Not ready: the API is still moving; the latest tag is `v0.1.9` and any tag can still bring breaking changes.
+- Problems and plans: [issue tracker](https://github.com/gamespice-platform/friends/issues).
