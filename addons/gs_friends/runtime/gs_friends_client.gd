@@ -87,6 +87,11 @@ var _since_requests: float = INF
 var _since_post: float = 0.0
 var _dirty: bool = false
 var _dirty_at: float = 0.0
+## The registry name a scoreboard's row menu (GameSpice Menu) finds the player's client by, to call [method send_request] and [method find_friend]. The last client in the tree wins, so a process with several (a test) sets [member register_service] off on all but one.
+const SERVICE := &"gs_friends"
+## Register under [constant SERVICE] on entering the tree.
+@export var register_service: bool = true
+
 var _posting: bool = false
 ## Emitted when an in-flight presence post has returned, for go_offline() to queue behind.
 signal _post_finished
@@ -102,6 +107,8 @@ var _seen_requests: Dictionary = {}
 func _ready() -> void:
 	if config == null:
 		config = GSFriendsConfig.new()
+	if register_service and not Engine.is_editor_hint():
+		GSRegistry.register(SERVICE, self)
 	# The first presence goes out on the first advance past the debounce, carrying whatever
 	# the game set before then rather than a bare "online" followed at once by the real one.
 	_mark_dirty()

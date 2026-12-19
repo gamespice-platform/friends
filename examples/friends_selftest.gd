@@ -16,7 +16,7 @@ extends Node
 ## [/codeblock]
 
 const SECTIONS := 9
-const CHECKS := 141
+const CHECKS := 144
 
 var _passed := 0
 var _failed := 0
@@ -745,6 +745,15 @@ func _test_config() -> void:
 	c.heartbeat_sec = 45.0
 	c.presence_debounce_sec = 50.0
 	_check(not c.validate().ok, "as is a debounce longer than the heartbeat")
+
+	var svc := GSFriendsClient.new()
+	add_child(svc)
+	svc.set_process(false)
+	_check(GSRegistry.get_service(GSFriendsClient.SERVICE) == svc, "a client in the tree registers as gs_friends")
+	_check(svc.has_method(&"send_request") and svc.has_method(&"find_friend"), "with the calls a scoreboard row menu makes")
+	remove_child(svc)
+	_check(GSRegistry.get_service(GSFriendsClient.SERVICE) == null, "and unregisters on leaving the tree")
+	svc.free()
 
 
 # --- helpers ------------------------------------------------------------------
