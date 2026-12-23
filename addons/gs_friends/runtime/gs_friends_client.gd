@@ -96,6 +96,9 @@ var _posting: bool = false
 ## Emitted when an in-flight presence post has returned, for go_offline() to queue behind.
 signal _post_finished
 var _posted_once: bool = false
+## A post was tried, landed or not. The heartbeat follows this rather than `_posted_once`,
+## so a first post that failed is tried again instead of leaving the player offline.
+var _post_tried: bool = false
 var _last_posted: Dictionary = {}
 var _ttl_sec: float = GSFriendsConfig.PRESENCE_TTL_SEC
 var _refreshing: bool = false
@@ -136,7 +139,7 @@ func advance(delta: float) -> void:
 	if not _posting:
 		if _dirty and _clock - _dirty_at >= config.presence_debounce_sec:
 			_post_presence()
-		elif _posted_once and status != GSPresence.Status.OFFLINE and _since_post >= heartbeat_interval():
+		elif _post_tried and status != GSPresence.Status.OFFLINE and _since_post >= heartbeat_interval():
 			_post_presence()
 
 	if _since_poll >= config.poll_sec:
@@ -238,6 +241,7 @@ func _post_presence() -> GSResult:
 	if backend == null:
 		return GSResult.fail(GSError.CODE_STATE, "no friends backend")
 	_posting = true
+	_post_tried = true
 	# Cleared before the await, so a change made while this post is in flight marks the
 	# presence dirty again rather than being lost behind it.
 	_dirty = false

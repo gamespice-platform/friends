@@ -16,7 +16,8 @@ extends Node
 ## [/codeblock]
 
 const SECTIONS := 9
-const CHECKS := 144
+const Backends := preload("friends_test_backends.gd")
+const CHECKS := 146
 
 var _passed := 0
 var _failed := 0
@@ -356,41 +357,31 @@ func _test_client_diff() -> void:
 
 # --- 6 ----------------------------------------------------------------------
 
-## A local backend that remembers every post and can answer with a different lifetime.
-class CountingBackend:
-	extends GSFriendsBackendLocal
-	var posts: Array = []
-	var ttl_override: int = 0
 
-	func post_presence(body: Dictionary) -> GSResult:
-		posts.append(body.duplicate())
-		var res := hub.post_presence(user_id, body, app_id, app_name)
-		if res.ok and ttl_override > 0:
-			return GSResult.success({"ttlSec": ttl_override})
-		return res
-
-
-class SlowBackend:
-	extends GSFriendsBackendLocal
-	signal release
-	var posts: Array = []
-	var landed: Array = []
-
-	func post_presence(body: Dictionary) -> GSResult:
-		posts.append(body.duplicate())
-		await release
-		landed.append(body["status"])
-		return hub.post_presence(user_id, body, app_id, app_name)
+func _test_first_post_retried() -> void:
+	var hub := _hub()
+	hub.as_user("ada", "Ada")
+	var backend := Backends.DownBackend.new()
+	backend.hub = hub
+	backend.user_id = "ada"
+	var client := _client(backend)
+	client.advance(client.config.presence_debounce_sec + 0.1)
+	backend.down = false
+	client.advance(1.0)
+	_check(backend.posts.size() == 1, "a first post that failed is not hammered")
+	client.advance(client.heartbeat_interval())
+	_check(backend.posts.size() == 2, "and is tried again on the next heartbeat, with nothing changed")
 
 
 func _test_presence_posting() -> void:
 	_section("Presence is posted on a heartbeat and once per burst of changes")
+	_test_first_post_retried()
 
 	var hub := _hub()
 	hub.as_user("ada", "Ada")
 	var bo := hub.as_user("bo", "Bo")
 	_befriend(hub, "ada", "bo")
-	var counting := CountingBackend.new()
+	var counting := Backends.CountingBackend.new()
 	counting.hub = hub
 	counting.user_id = "ada"
 	counting.app_id = 3
@@ -453,7 +444,7 @@ func _test_presence_posting() -> void:
 
 ## A post still in flight when the game quits.
 func _presence_in_flight(hub: GSFriendsLocalHub) -> void:
-	var slow := SlowBackend.new()
+	var slow := Backends.SlowBackend.new()
 	slow.hub = hub
 	slow.user_id = "ada"
 	slow.app_id = 3
