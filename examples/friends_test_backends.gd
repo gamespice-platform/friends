@@ -40,3 +40,17 @@ class DownBackend:
 			posts.append(body.duplicate())
 			return GSResult.fail(GSError.CODE_STATE, "down")
 		return super(body)
+
+
+## A backend whose first friends list is read at once and answered on `release`.
+class SlowListBackend:
+	extends GSFriendsBackendLocal
+	signal release
+	var hold: bool = true
+
+	func friends() -> GSResult:
+		var res: GSResult = await super()
+		if hold:
+			hold = false
+			await release
+		return res

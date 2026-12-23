@@ -17,7 +17,7 @@ extends Node
 
 const SECTIONS := 9
 const Backends := preload("friends_test_backends.gd")
-const CHECKS := 146
+const CHECKS := 147
 
 var _passed := 0
 var _failed := 0
@@ -351,8 +351,21 @@ func _test_client_diff() -> void:
 	client.request_failed.connect(func(what: String, _e: GSError) -> void: failures.append(what))
 	var refused := await client.send_request("ada")
 	_check(not refused.ok and failures == ["send_request"], "a refused action says so and leaves the list alone")
-
+	await _action_during_poll(hub, client)
 	client.queue_free()
+
+
+## An action that lands while a poll is in flight, whose answer predates it.
+func _action_during_poll(hub: GSFriendsLocalHub, client: GSFriendsClient) -> void:
+	var slow := Backends.SlowListBackend.new()
+	slow.hub = hub
+	slow.user_id = "ada"
+	client.backend = slow
+	client.refresh()
+	await client.remove_friend("bo")
+	slow.release.emit()
+	await get_tree().process_frame
+	_check(client.find_friend("bo") == null, "an action during a poll is not hidden by the poll's older answer")
 
 
 # --- 6 ----------------------------------------------------------------------

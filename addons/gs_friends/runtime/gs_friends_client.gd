@@ -103,6 +103,9 @@ var _last_posted: Dictionary = {}
 var _ttl_sec: float = GSFriendsConfig.PRESENCE_TTL_SEC
 var _refreshing: bool = false
 var _refreshing_requests: bool = false
+## An action finished while a fetch was running, whose answer may predate it.
+var _refresh_again: bool = false
+var _refresh_requests_again: bool = false
 ## request id -> true, for requests already announced.
 var _seen_requests: Dictionary = {}
 
@@ -268,12 +271,17 @@ func _post_presence() -> GSResult:
 # --- The list ----------------------------------------------------------------
 
 ## Fetches the friends list and applies it. Overlapping calls are dropped rather than
-## queued, because the second answer would only repeat the first.
+## queued, because the second answer would only repeat the first. The exception is an
+## action's own refresh ([method _act]): the running fetch then asks once more.
 func refresh() -> GSResult:
 	if backend == null or _refreshing:
 		return GSResult.success(friends)
 	_refreshing = true
+	_refresh_again = false
 	var res: GSResult = await backend.friends()
+	while _refresh_again and backend != null:
+		_refresh_again = false
+		res = await backend.friends()
 	_refreshing = false
 	if not res.ok:
 		request_failed.emit("friends", res.error)
@@ -286,7 +294,11 @@ func refresh_requests() -> GSResult:
 	if backend == null or _refreshing_requests:
 		return GSResult.success(null)
 	_refreshing_requests = true
+	_refresh_requests_again = false
 	var res: GSResult = await backend.requests()
+	while _refresh_requests_again and backend != null:
+		_refresh_requests_again = false
+		res = await backend.requests()
 	_refreshing_requests = false
 	if not res.ok:
 		request_failed.emit("requests", res.error)
@@ -523,7 +535,9 @@ func _act(what: String, method: StringName, args: Array) -> GSResult:
 	if res is GSResult and not (res as GSResult).ok:
 		request_failed.emit(what, (res as GSResult).error)
 		return res
+	_refresh_again = _refreshing
 	await refresh()
+	_refresh_requests_again = _refreshing_requests
 	await refresh_requests()
 	return res if res is GSResult else GSResult.success(res)
 
